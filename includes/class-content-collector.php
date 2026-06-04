@@ -224,14 +224,16 @@ class WM_LLM_Content_Collector {
 
 		// Fall back to rendered content so ACF-driven pages aren't left blank.
 		$content = wp_strip_all_tags( strip_shortcodes( $this->get_full_content( $post ) ) ); // phpcs:ignore -- $post is WP_Post
-		$content = preg_replace( '/\s+/', ' ', $content );
-		$content = trim( $content );
+		$content = html_entity_decode( $content, ENT_QUOTES | ENT_HTML5, 'UTF-8' );
+		$content = str_replace( "\xc2\xa0", ' ', $content );
+		$content = trim( preg_replace( '/\s+/u', ' ', $content ) );
 
-		if ( strlen( $content ) <= 160 ) {
+		if ( mb_strlen( $content, 'UTF-8' ) <= 160 ) {
 			return $content;
 		}
 
-		return rtrim( substr( $content, 0, 157 ) ) . '…';
+		// Use mb_substr so we never cut in the middle of a multibyte character.
+		return rtrim( mb_substr( $content, 0, 157, 'UTF-8' ) ) . '…';
 	}
 
 	private function parse_exclude_ids( string $raw ): array {
