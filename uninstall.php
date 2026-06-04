@@ -1,0 +1,16 @@
+<?php
+defined( 'WP_UNINSTALL_PLUGIN' ) || exit;
+
+delete_option( 'wm_llm_settings' );
+wp_clear_scheduled_hook( 'wm_llm_cron_regenerate' );
+
+$llms_file      = ABSPATH . 'llms.txt';
+$llms_full_file = ABSPATH . 'llms-full.txt';
+
+if ( file_exists( $llms_file ) ) {
+	unlink( $llms_file );
+}
+
+if ( file_exists( $llms_full_file ) ) {
+	unlink( $llms_full_file );
+}
