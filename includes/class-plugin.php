@@ -1,4 +1,5 @@
 <?php
+declare(strict_types=1);
 defined( 'ABSPATH' ) || exit;
 
 class WM_LLM_Plugin {
@@ -22,12 +23,7 @@ class WM_LLM_Plugin {
 	}
 
 	public function load_includes(): void {
-		require_once WM_LLM_PLUGIN_DIR . 'includes/class-settings.php';
-		require_once WM_LLM_PLUGIN_DIR . 'includes/class-content-collector.php';
-		require_once WM_LLM_PLUGIN_DIR . 'includes/class-taxonomy-collector.php';
-		require_once WM_LLM_PLUGIN_DIR . 'includes/class-llms-formatter.php';
-		require_once WM_LLM_PLUGIN_DIR . 'includes/class-full-content-formatter.php';
-		require_once WM_LLM_PLUGIN_DIR . 'includes/class-file-writer.php';
+		self::require_dependencies();
 
 		WM_LLM_Settings::get_instance();
 		WM_LLM_File_Writer::get_instance();
@@ -40,15 +36,18 @@ class WM_LLM_Plugin {
 		}
 
 		// Register rewrite rules then flush so llms.txt virtual route works immediately.
-		// Load dependencies in order before instantiating the writer.
+		self::require_dependencies();
+		WM_LLM_File_Writer::get_instance()->register_rewrite_rules();
+		flush_rewrite_rules();
+	}
+
+	private static function require_dependencies(): void {
 		require_once WM_LLM_PLUGIN_DIR . 'includes/class-settings.php';
 		require_once WM_LLM_PLUGIN_DIR . 'includes/class-content-collector.php';
 		require_once WM_LLM_PLUGIN_DIR . 'includes/class-taxonomy-collector.php';
 		require_once WM_LLM_PLUGIN_DIR . 'includes/class-llms-formatter.php';
 		require_once WM_LLM_PLUGIN_DIR . 'includes/class-full-content-formatter.php';
 		require_once WM_LLM_PLUGIN_DIR . 'includes/class-file-writer.php';
-		WM_LLM_File_Writer::get_instance()->register_rewrite_rules();
-		flush_rewrite_rules();
 	}
 
 	public static function deactivate(): void {

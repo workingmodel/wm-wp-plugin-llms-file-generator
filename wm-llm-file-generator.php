@@ -1,4 +1,5 @@
 <?php
+declare(strict_types=1);
 /**
  * Plugin Name: WM LLM File Generator
  * Plugin URI:  https://workingmodel.co

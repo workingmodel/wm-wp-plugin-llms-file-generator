@@ -1,4 +1,5 @@
 <?php
+declare(strict_types=1);
 defined( 'ABSPATH' ) || exit;
 
 class WM_LLM_Full_Content_Formatter {
@@ -19,12 +20,14 @@ class WM_LLM_Full_Content_Formatter {
 
 		$output  = $this->render_header();
 		$entries = $this->build_entries();
+		$total   = count( $entries );
 
-		foreach ( $entries as $entry ) {
+		foreach ( $entries as $index => $entry ) {
 			$candidate = $output . $entry;
 
 			if ( strlen( $candidate ) > $max_length ) {
-				$output .= $this->truncation_notice( count( $entries ) );
+				$omitted = $total - $index;
+				$output .= $this->truncation_notice( $omitted );
 				break;
 			}
 

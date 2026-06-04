@@ -31,7 +31,7 @@ jQuery( function ( $ ) {
 			$status.addClass( 'is-error' ).text( wmLlm.strings.error );
 		} )
 		.always( function () {
-			$btn.prop( 'disabled', false ).text( 'Generate Now' );
+			$btn.prop( 'disabled', false ).text( wmLlm.strings.generate );
 		} );
 	} );
 } );

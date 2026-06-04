@@ -1,4 +1,5 @@
 <?php
+declare(strict_types=1);
 defined( 'ABSPATH' ) || exit;
 
 class WM_LLM_File_Writer {
@@ -266,11 +267,13 @@ class WM_LLM_File_Writer {
 	 * Records an admin notice option if the file returns a non-200 status.
 	 */
 	private function verify_public_access( string $filename ): void {
-		$url      = home_url( '/' . $filename );
-		$response = wp_remote_head( $url, [ 'timeout' => 5, 'sslverify' => false ] );
+		// Each file gets its own option so llms.txt and llms-full.txt warnings don't overwrite each other.
+		$option_key = 'wm_llm_access_warning_' . sanitize_key( str_replace( [ '.', '-' ], '_', $filename ) );
+		$url        = home_url( '/' . $filename );
+		$response   = wp_remote_head( $url, [ 'timeout' => 5, 'sslverify' => false ] );
 
 		if ( is_wp_error( $response ) ) {
-			update_option( 'wm_llm_access_warning', $response->get_error_message(), false );
+			update_option( $option_key, $response->get_error_message(), false );
 			return;
 		}
 
@@ -278,12 +281,12 @@ class WM_LLM_File_Writer {
 
 		if ( 200 !== (int) $code ) {
 			update_option(
-				'wm_llm_access_warning',
-				sprintf( 'llms.txt returned HTTP %d — check server rewrite rules.', $code ),
+				$option_key,
+				sprintf( '%s returned HTTP %d — check server rewrite rules.', $filename, $code ),
 				false
 			);
 		} else {
-			delete_option( 'wm_llm_access_warning' );
+			delete_option( $option_key );
 		}
 	}
 

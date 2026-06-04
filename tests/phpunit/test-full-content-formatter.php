@@ -115,6 +115,35 @@ class Test_Full_Content_Formatter extends WP_UnitTestCase {
 		$this->assertStringContainsString( 'truncated', strtolower( $output ) );
 	}
 
+	public function test_truncation_notice_reports_correct_omitted_count(): void {
+		// 3 entries; header + first entry will exceed 500 chars, so 2 and 3 are omitted.
+		$make_item = fn( string $title ) => [
+			'title'       => $title,
+			'url'         => 'https://example.com/' . sanitize_title( $title ) . '/',
+			'excerpt'     => '',
+			'modified'    => '2026-06-03',
+			'raw_content' => str_repeat( 'word ', 40 ), // ~200 chars each
+		];
+
+		$content = [
+			'post' => [
+				$make_item( 'Post One' ),
+				$make_item( 'Post Two' ),
+				$make_item( 'Post Three' ),
+			],
+		];
+
+		// Cap small enough that only the first entry fits after the header.
+		$output = $this->make_formatter( $content, [ 'full_max_length' => 500 ] )->render();
+
+		// Should say 2 or 3 omitted — NOT 3 (the total).
+		$this->assertMatchesRegularExpression( '/[23] entr(?:y|ies) omitted/i', $output );
+		// Must NOT say "3 entries omitted" if at least 1 entry was rendered.
+		if ( substr_count( $output, '## Post' ) >= 1 ) {
+			$this->assertStringNotContainsString( '3 entries omitted', $output );
+		}
+	}
+
 	public function test_no_truncation_when_content_fits(): void {
 		$content = $this->make_content( [ 'raw_content' => 'Short content.' ] );
 		$output  = $this->make_formatter( $content, [ 'full_max_length' => 100000 ] )->render();

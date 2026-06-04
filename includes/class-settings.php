@@ -1,4 +1,5 @@
 <?php
+declare(strict_types=1);
 defined( 'ABSPATH' ) || exit;
 
 class WM_LLM_Settings {
@@ -93,6 +94,7 @@ class WM_LLM_Settings {
 			'ajaxUrl' => admin_url( 'admin-ajax.php' ),
 			'nonce'   => wp_create_nonce( 'wm_llm_generate_now' ),
 			'strings' => [
+				'generate'   => __( 'Generate Now', 'wm-llm' ),
 				'generating' => __( 'Generating…', 'wm-llm' ),
 				'success'    => __( 'File generated successfully.', 'wm-llm' ),
 				'error'      => __( 'Generation failed. Check file permissions.', 'wm-llm' ),
@@ -133,7 +135,8 @@ class WM_LLM_Settings {
 		$post_types      = $this->get_available_post_types();
 		$all_taxonomies  = WM_LLM_Taxonomy_Collector::get_available_taxonomies();
 		$last_generated  = WM_LLM_File_Writer::get_last_generated();
-		$access_warning  = get_option( 'wm_llm_access_warning', '' );
+		$access_warning       = get_option( 'wm_llm_access_warning_llms_txt', '' );
+		$access_warning_full  = get_option( 'wm_llm_access_warning_llms_full_txt', '' );
 		$file_present    = WM_LLM_File_Writer::is_physical_file_present();
 		$file_url        = home_url( '/llms.txt' );
 		$full_file_url   = home_url( '/llms-full.txt' );
@@ -170,7 +173,13 @@ class WM_LLM_Settings {
 
 			<?php if ( $access_warning ) : ?>
 			<div class="notice notice-warning inline" style="max-width:700px;">
-				<p><strong><?php esc_html_e( 'Access warning:', 'wm-llm' ); ?></strong> <?php echo esc_html( $access_warning ); ?></p>
+				<p><strong><?php esc_html_e( 'Access warning (llms.txt):', 'wm-llm' ); ?></strong> <?php echo esc_html( $access_warning ); ?></p>
+			</div>
+			<?php endif; ?>
+
+			<?php if ( $access_warning_full ) : ?>
+			<div class="notice notice-warning inline" style="max-width:700px;">
+				<p><strong><?php esc_html_e( 'Access warning (llms-full.txt):', 'wm-llm' ); ?></strong> <?php echo esc_html( $access_warning_full ); ?></p>
 			</div>
 			<?php endif; ?>
 
