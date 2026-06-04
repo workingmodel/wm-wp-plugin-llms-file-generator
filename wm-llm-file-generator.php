@@ -1,5 +1,4 @@
 <?php
-declare(strict_types=1);
 /**
  * Plugin Name: WM LLM File Generator
  * Plugin URI:  https://workingmodel.co
@@ -13,6 +12,8 @@ declare(strict_types=1);
  * Requires at least: 6.4
  * Requires PHP: 8.1
  */
+
+declare(strict_types=1);
 
 defined( 'ABSPATH' ) || exit;
 
