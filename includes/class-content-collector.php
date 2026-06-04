@@ -58,7 +58,7 @@ class WM_LLM_Content_Collector {
 					'url'         => get_permalink( $post ),
 					'excerpt'     => $this->get_excerpt( $post ),
 					'modified'    => get_the_modified_date( 'Y-m-d', $post ),
-					'raw_content' => $post->post_content,
+					'raw_content' => $this->get_full_content( $post ),
 				];
 			}
 
@@ -117,12 +117,32 @@ class WM_LLM_Content_Collector {
 		return in_array( 'noindex', $robots, true );
 	}
 
+	/**
+	 * Returns rendered post content by running it through the_content filters.
+	 * This ensures ACF blocks, page builders, and other filter-driven content
+	 * (including ACF's acf_the_content) is included rather than raw post_content.
+	 */
+	private function get_full_content( WP_Post $wp_post ): string {
+		// Set up the global $post so ACF and page-builder filters resolve field
+		// data for the correct post when apply_filters( 'the_content' ) runs.
+		global $post; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
+		$post = $wp_post; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
+		setup_postdata( $wp_post );
+
+		$content = apply_filters( 'the_content', $wp_post->post_content );
+
+		wp_reset_postdata();
+
+		return $content;
+	}
+
 	private function get_excerpt( WP_Post $post ): string {
 		if ( ! empty( $post->post_excerpt ) ) {
 			return wp_strip_all_tags( $post->post_excerpt );
 		}
 
-		$content = wp_strip_all_tags( strip_shortcodes( $post->post_content ) );
+		// Fall back to rendered content so ACF-driven pages aren't left blank.
+		$content = wp_strip_all_tags( strip_shortcodes( $this->get_full_content( $post ) ) ); // phpcs:ignore -- $post is WP_Post
 		$content = preg_replace( '/\s+/', ' ', $content );
 		$content = trim( $content );
 

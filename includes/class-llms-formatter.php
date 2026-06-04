@@ -79,11 +79,17 @@ class WM_LLM_Formatter {
 	}
 
 	private function escape_md( string $text ): string {
+		// Normalize Unicode line/paragraph separators (U+2028, U+2029) that can
+		// appear in WP post titles (e.g. from copy-pasted content) — these render
+		// as garbled characters (â€¨) when the file is read as UTF-8 plain text.
+		$text = preg_replace( '/[\x{2028}\x{2029}]/u', ' ', $text );
+		$text = trim( preg_replace( '/\s+/', ' ', $text ) );
 		return str_replace( [ '[', ']' ], [ '\[', '\]' ], $text );
 	}
 
 	private function escape_md_inline( string $text ): string {
-		// Collapse newlines so the excerpt stays on one line.
-		return str_replace( [ "\r\n", "\r", "\n" ], ' ', $text );
+		// Collapse all newlines and Unicode line separators so excerpts stay on one line.
+		$text = preg_replace( '/[\x{2028}\x{2029}]/u', ' ', $text );
+		return trim( preg_replace( '/\s+/', ' ', str_replace( [ "\r\n", "\r", "\n" ], ' ', $text ) ) );
 	}
 }
