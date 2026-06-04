@@ -81,8 +81,9 @@ class WM_LLM_File_Writer {
 			return;
 		}
 
-		$collector = new WM_LLM_Content_Collector( $settings );
-		$formatter = new WM_LLM_Formatter( $settings, $collector->collect() );
+		$content    = ( new WM_LLM_Content_Collector( $settings ) )->collect();
+		$taxonomies = ( new WM_LLM_Taxonomy_Collector( $settings ) )->collect();
+		$formatter  = new WM_LLM_Formatter( $settings, $content, $taxonomies );
 		$this->write( $formatter->render() );
 	}
 

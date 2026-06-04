@@ -24,6 +24,7 @@ class WM_LLM_Plugin {
 	public function load_includes(): void {
 		require_once WM_LLM_PLUGIN_DIR . 'includes/class-settings.php';
 		require_once WM_LLM_PLUGIN_DIR . 'includes/class-content-collector.php';
+		require_once WM_LLM_PLUGIN_DIR . 'includes/class-taxonomy-collector.php';
 		require_once WM_LLM_PLUGIN_DIR . 'includes/class-llms-formatter.php';
 		require_once WM_LLM_PLUGIN_DIR . 'includes/class-file-writer.php';
 
@@ -44,12 +45,14 @@ class WM_LLM_Plugin {
 
 	public static function default_settings(): array {
 		return [
-			'enabled'          => true,
-			'site_description' => '',
-			'post_types'       => [ 'page', 'post' ],
-			'exclude_ids'      => '',
-			'generate_full'    => false,
-			'auto_regenerate'  => true,
+			'enabled'             => true,
+			'site_description'    => '',
+			'post_types'          => [ 'page', 'post' ],
+			'exclude_ids'         => '',
+			'include_taxonomies'  => false,
+			'taxonomies'          => [],
+			'generate_full'       => false,
+			'auto_regenerate'     => true,
 		];
 	}
 }

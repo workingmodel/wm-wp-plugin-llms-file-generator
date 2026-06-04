@@ -53,15 +53,20 @@ class WM_LLM_Settings {
 
 		$clean = [];
 
-		$clean['enabled']         = ! empty( $input['enabled'] );
-		$clean['site_description'] = sanitize_textarea_field( $input['site_description'] ?? '' );
-		$clean['generate_full']   = ! empty( $input['generate_full'] );
-		$clean['auto_regenerate'] = ! empty( $input['auto_regenerate'] );
-		$clean['exclude_ids']     = sanitize_text_field( $input['exclude_ids'] ?? '' );
+		$clean['enabled']            = ! empty( $input['enabled'] );
+		$clean['site_description']   = sanitize_textarea_field( $input['site_description'] ?? '' );
+		$clean['generate_full']      = ! empty( $input['generate_full'] );
+		$clean['auto_regenerate']    = ! empty( $input['auto_regenerate'] );
+		$clean['exclude_ids']        = sanitize_text_field( $input['exclude_ids'] ?? '' );
+		$clean['include_taxonomies'] = ! empty( $input['include_taxonomies'] );
 
 		$allowed_types = array_keys( $this->get_available_post_types() );
 		$selected      = (array) ( $input['post_types'] ?? [] );
 		$clean['post_types'] = array_values( array_intersect( $selected, $allowed_types ) );
+
+		$allowed_taxs = array_keys( WM_LLM_Taxonomy_Collector::get_available_taxonomies() );
+		$selected_tax = (array) ( $input['taxonomies'] ?? [] );
+		$clean['taxonomies'] = array_values( array_intersect( $selected_tax, $allowed_taxs ) );
 
 		return $clean;
 	}
@@ -101,8 +106,10 @@ class WM_LLM_Settings {
 			wp_send_json_error( [ 'message' => __( 'Insufficient permissions.', 'wm-llm' ) ] );
 		}
 
-		$collector  = new WM_LLM_Content_Collector( $this->get() );
-		$formatter  = new WM_LLM_Formatter( $this->get(), $collector->collect() );
+		$settings   = $this->get();
+		$content    = ( new WM_LLM_Content_Collector( $settings ) )->collect();
+		$taxonomies = ( new WM_LLM_Taxonomy_Collector( $settings ) )->collect();
+		$formatter  = new WM_LLM_Formatter( $settings, $content, $taxonomies );
 		$writer     = WM_LLM_File_Writer::get_instance();
 		$result     = $writer->write( $formatter->render() );
 
@@ -123,6 +130,7 @@ class WM_LLM_Settings {
 
 		$settings      = $this->get();
 		$post_types    = $this->get_available_post_types();
+		$all_taxonomies = WM_LLM_Taxonomy_Collector::get_available_taxonomies();
 		$last_modified = $this->get_last_modified();
 		$file_url      = home_url( '/llms.txt' );
 		$full_file_url = home_url( '/llms-full.txt' );
@@ -196,6 +204,30 @@ class WM_LLM_Settings {
 							</label>
 							<?php endforeach; ?>
 							<p class="description"><?php esc_html_e( 'Which post types to include in the file.', 'wm-llm' ); ?></p>
+						</td>
+					</tr>
+
+					<tr>
+						<th scope="row"><?php esc_html_e( 'Include Taxonomy Archives', 'wm-llm' ); ?></th>
+						<td>
+							<label>
+								<input type="checkbox" name="wm_llm_settings[include_taxonomies]" value="1" <?php checked( $settings['include_taxonomies'] ); ?> id="wm-llm-include-taxonomies" />
+								<?php esc_html_e( 'Include category/tag and custom taxonomy archive pages', 'wm-llm' ); ?>
+							</label>
+							<div id="wm-llm-taxonomy-list" style="margin-top:10px;<?php echo $settings['include_taxonomies'] ? '' : 'display:none;'; ?>">
+								<?php foreach ( $all_taxonomies as $slug => $label ) : ?>
+								<label style="display:block;margin-bottom:4px;">
+									<input
+										type="checkbox"
+										name="wm_llm_settings[taxonomies][]"
+										value="<?php echo esc_attr( $slug ); ?>"
+										<?php checked( in_array( $slug, $settings['taxonomies'], true ) ); ?>
+									/>
+									<?php echo esc_html( $label ); ?>
+									<code style="color:#999;"><?php echo esc_html( $slug ); ?></code>
+								</label>
+								<?php endforeach; ?>
+							</div>
 						</td>
 					</tr>
 

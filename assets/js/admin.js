@@ -1,4 +1,9 @@
 jQuery( function ( $ ) {
+	// Toggle taxonomy checklist visibility.
+	$( '#wm-llm-include-taxonomies' ).on( 'change', function () {
+		$( '#wm-llm-taxonomy-list' ).toggle( this.checked );
+	} );
+
 	var $btn    = $( '#wm-llm-generate-btn' );
 	var $status = $( '#wm-llm-generate-status' );
 

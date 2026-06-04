@@ -5,10 +5,12 @@ class WM_LLM_Formatter {
 
 	private array $settings;
 	private array $content;
+	private array $taxonomies;
 
-	public function __construct( array $settings, array $content ) {
-		$this->settings = $settings;
-		$this->content  = $content;
+	public function __construct( array $settings, array $content, array $taxonomies = [] ) {
+		$this->settings   = $settings;
+		$this->content    = $content;
+		$this->taxonomies = $taxonomies;
 	}
 
 	public function render(): string {
@@ -39,17 +41,40 @@ class WM_LLM_Formatter {
 			$lines[] = '';
 
 			foreach ( $items as $item ) {
-				$line = '- [' . $this->escape_md( $item['title'] ) . '](' . $item['url'] . ')';
-				if ( ! empty( $item['excerpt'] ) ) {
-					$line .= ': ' . $this->escape_md_inline( $item['excerpt'] );
-				}
-				$lines[] = $line;
+				$lines[] = $this->format_item( $item );
+			}
+
+			$lines[] = '';
+		}
+
+		// Sections per taxonomy.
+		foreach ( $this->taxonomies as $taxonomy => $terms ) {
+			if ( empty( $terms ) ) {
+				continue;
+			}
+
+			$tax_obj = get_taxonomy( $taxonomy );
+			$label   = $tax_obj ? $tax_obj->labels->name : ucfirst( $taxonomy );
+
+			$lines[] = '## ' . $label;
+			$lines[] = '';
+
+			foreach ( $terms as $item ) {
+				$lines[] = $this->format_item( $item );
 			}
 
 			$lines[] = '';
 		}
 
 		return implode( "\n", $lines );
+	}
+
+	private function format_item( array $item ): string {
+		$line = '- [' . $this->escape_md( $item['title'] ) . '](' . $item['url'] . ')';
+		if ( ! empty( $item['excerpt'] ) ) {
+			$line .= ': ' . $this->escape_md_inline( $item['excerpt'] );
+		}
+		return $line;
 	}
 
 	private function escape_md( string $text ): string {

@@ -3,6 +3,8 @@ defined( 'ABSPATH' ) || exit;
 
 class WM_LLM_Content_Collector {
 
+	private const BATCH_SIZE = 200;
+
 	private array $settings;
 
 	public function __construct( array $settings ) {
@@ -26,37 +28,91 @@ class WM_LLM_Content_Collector {
 	}
 
 	private function query_post_type( string $post_type, array $exclude_ids ): array {
-		$args = [
-			'post_type'      => $post_type,
-			'post_status'    => 'publish',
-			'posts_per_page' => -1,
-			'post__not_in'   => $exclude_ids,
-			'orderby'        => 'menu_order title',
-			'order'          => 'ASC',
-			'no_found_rows'  => true,
-			'fields'         => 'all',
-		];
+		$items  = [];
+		$page   = 1;
 
-		$query = new WP_Query( $args );
-		$items = [];
+		do {
+			$args = [
+				'post_type'      => $post_type,
+				'post_status'    => 'publish',
+				'posts_per_page' => self::BATCH_SIZE,
+				'paged'          => $page,
+				'post__not_in'   => $exclude_ids,
+				'orderby'        => 'menu_order title',
+				'order'          => 'ASC',
+				'no_found_rows'  => false,
+				'fields'         => 'all',
+			];
 
-		foreach ( $query->posts as $post ) {
-			// Skip password-protected and private posts.
-			if ( ! empty( $post->post_password ) ) {
-				continue;
+			$query     = new WP_Query( $args );
+			$max_pages = $query->max_num_pages;
+
+			foreach ( $query->posts as $post ) {
+				if ( $this->should_skip( $post ) ) {
+					continue;
+				}
+
+				$items[] = [
+					'title'    => get_the_title( $post ),
+					'url'      => get_permalink( $post ),
+					'excerpt'  => $this->get_excerpt( $post ),
+					'modified' => get_the_modified_date( 'Y-m-d', $post ),
+				];
 			}
 
-			$items[] = [
-				'title'    => get_the_title( $post ),
-				'url'      => get_permalink( $post ),
-				'excerpt'  => $this->get_excerpt( $post ),
-				'modified' => get_the_modified_date( 'Y-m-d', $post ),
-			];
-		}
-
-		wp_reset_postdata();
+			wp_reset_postdata();
+			$page++;
+		} while ( $page <= $max_pages );
 
 		return $items;
+	}
+
+	/**
+	 * Returns true for posts that should be excluded from llms.txt.
+	 */
+	private function should_skip( WP_Post $post ): bool {
+		// Password-protected content.
+		if ( ! empty( $post->post_password ) ) {
+			return true;
+		}
+
+		// Noindex via Yoast SEO.
+		if ( $this->is_yoast_noindex( $post ) ) {
+			return true;
+		}
+
+		// Noindex via RankMath.
+		if ( $this->is_rankmath_noindex( $post ) ) {
+			return true;
+		}
+
+		return false;
+	}
+
+	private function is_yoast_noindex( WP_Post $post ): bool {
+		if ( ! defined( 'WPSEO_VERSION' ) ) {
+			return false;
+		}
+
+		$robots = get_post_meta( $post->ID, '_yoast_wpseo_meta-robots-noindex', true );
+
+		// Yoast stores '1' for explicit noindex, '2' for explicit index, '' for default.
+		return '1' === (string) $robots;
+	}
+
+	private function is_rankmath_noindex( WP_Post $post ): bool {
+		if ( ! defined( 'RANK_MATH_VERSION' ) ) {
+			return false;
+		}
+
+		$robots = get_post_meta( $post->ID, 'rank_math_robots', true );
+
+		// RankMath stores a serialized array of robot directives.
+		if ( ! is_array( $robots ) ) {
+			return false;
+		}
+
+		return in_array( 'noindex', $robots, true );
 	}
 
 	private function get_excerpt( WP_Post $post ): string {
