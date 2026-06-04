@@ -118,22 +118,73 @@ class WM_LLM_Content_Collector {
 	}
 
 	/**
-	 * Returns rendered post content by running it through the_content filters.
-	 * This ensures ACF blocks, page builders, and other filter-driven content
-	 * (including ACF's acf_the_content) is included rather than raw post_content.
+	 * Returns the best available text content for a post.
+	 *
+	 * Priority:
+	 *  1. post_content (Gutenberg / classic editor)
+	 *  2. ACF fields — recursively extracts text values via get_fields()
+	 *
+	 * ACF stores its data in post meta, not post_content, so apply_filters('the_content')
+	 * on an empty post_content returns nothing. We call get_fields() directly instead.
 	 */
 	private function get_full_content( WP_Post $wp_post ): string {
-		// Set up the global $post so ACF and page-builder filters resolve field
-		// data for the correct post when apply_filters( 'the_content' ) runs.
-		global $post; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
-		$post = $wp_post; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
-		setup_postdata( $wp_post );
+		// Use post_content when it has meaningful text.
+		$content = trim( wp_strip_all_tags( strip_shortcodes( $wp_post->post_content ) ) );
 
-		$content = apply_filters( 'the_content', $wp_post->post_content );
+		if ( strlen( $content ) > 20 ) {
+			return $wp_post->post_content;
+		}
 
-		wp_reset_postdata();
+		// Attempt ACF extraction if ACF is active.
+		if ( function_exists( 'get_fields' ) ) {
+			$acf_text = $this->extract_acf_text( $wp_post->ID );
+			if ( $acf_text ) {
+				return $acf_text;
+			}
+		}
 
-		return $content;
+		// Final fallback — return raw post_content even if sparse.
+		return $wp_post->post_content;
+	}
+
+	/**
+	 * Recursively walks ACF field values for a post and concatenates all text.
+	 * Skips non-text field types (images, files, post objects, etc.).
+	 */
+	private function extract_acf_text( int $post_id ): string {
+		$fields = get_fields( $post_id );
+
+		if ( empty( $fields ) || ! is_array( $fields ) ) {
+			return '';
+		}
+
+		return trim( $this->walk_acf_fields( $fields ) );
+	}
+
+	private function walk_acf_fields( mixed $value ): string {
+		if ( is_string( $value ) ) {
+			$stripped = trim( wp_strip_all_tags( $value ) );
+			// Skip values that look like URLs, attachment IDs, or serialized data.
+			if ( $stripped && ! filter_var( $stripped, FILTER_VALIDATE_URL ) && strlen( $stripped ) > 2 ) {
+				return $stripped . ' ';
+			}
+			return '';
+		}
+
+		if ( is_array( $value ) ) {
+			$parts = '';
+			foreach ( $value as $item ) {
+				$parts .= $this->walk_acf_fields( $item );
+			}
+			return $parts;
+		}
+
+		// WP_Post objects (relationship fields) — use their title.
+		if ( $value instanceof WP_Post ) {
+			return trim( get_the_title( $value ) ) . ' ';
+		}
+
+		return '';
 	}
 
 	private function get_excerpt( WP_Post $post ): string {
