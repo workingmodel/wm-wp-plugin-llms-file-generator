@@ -56,6 +56,7 @@ class WM_LLM_Settings {
 		$clean['enabled']            = ! empty( $input['enabled'] );
 		$clean['site_description']   = sanitize_textarea_field( $input['site_description'] ?? '' );
 		$clean['generate_full']      = ! empty( $input['generate_full'] );
+		$clean['full_max_length']    = max( 1000, (int) ( $input['full_max_length'] ?? 100000 ) );
 		$clean['auto_regenerate']    = ! empty( $input['auto_regenerate'] );
 		$clean['exclude_ids']        = sanitize_text_field( $input['exclude_ids'] ?? '' );
 		$clean['include_taxonomies'] = ! empty( $input['include_taxonomies'] );
@@ -278,7 +279,7 @@ class WM_LLM_Settings {
 						<th scope="row"><?php esc_html_e( 'Generate llms-full.txt', 'wm-llm' ); ?></th>
 						<td>
 							<label>
-								<input type="checkbox" name="wm_llm_settings[generate_full]" value="1" <?php checked( $settings['generate_full'] ); ?> />
+								<input type="checkbox" name="wm_llm_settings[generate_full]" value="1" <?php checked( $settings['generate_full'] ); ?> id="wm-llm-generate-full" />
 								<?php esc_html_e( 'Also generate /llms-full.txt with full page content', 'wm-llm' ); ?>
 							</label>
 							<p class="description">
@@ -290,6 +291,24 @@ class WM_LLM_Settings {
 								);
 								?>
 							</p>
+						</td>
+					</tr>
+
+					<tr id="wm-llm-full-max-length-row" style="<?php echo $settings['generate_full'] ? '' : 'display:none;'; ?>">
+						<th scope="row">
+							<label for="wm_llm_full_max_length"><?php esc_html_e( 'Max File Length', 'wm-llm' ); ?></label>
+						</th>
+						<td>
+							<input
+								type="number"
+								id="wm_llm_full_max_length"
+								name="wm_llm_settings[full_max_length]"
+								value="<?php echo esc_attr( $settings['full_max_length'] ?? 100000 ); ?>"
+								min="1000"
+								step="1000"
+								class="small-text"
+							/> <?php esc_html_e( 'characters', 'wm-llm' ); ?>
+							<p class="description"><?php esc_html_e( 'Maximum character length for llms-full.txt. Content is truncated with a notice once this limit is reached. Default: 100,000.', 'wm-llm' ); ?></p>
 						</td>
 					</tr>
 

@@ -53,10 +53,11 @@ class WM_LLM_Content_Collector {
 				}
 
 				$items[] = [
-					'title'    => get_the_title( $post ),
-					'url'      => get_permalink( $post ),
-					'excerpt'  => $this->get_excerpt( $post ),
-					'modified' => get_the_modified_date( 'Y-m-d', $post ),
+					'title'       => get_the_title( $post ),
+					'url'         => get_permalink( $post ),
+					'excerpt'     => $this->get_excerpt( $post ),
+					'modified'    => get_the_modified_date( 'Y-m-d', $post ),
+					'raw_content' => $post->post_content,
 				];
 			}
 

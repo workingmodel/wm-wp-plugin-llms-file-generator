@@ -16,7 +16,7 @@ Generates and maintains a `/llms.txt` (and optionally `/llms-full.txt`) file for
 | 2 | Content discovery | Queries posts, pages, CPTs; builds content map | ✅ Done — `e729810` |
 | 3 | File generation | Writes `/llms.txt` to webroot; formats per spec | ✅ Done — `77de7b8` |
 | 4 | Auto-regeneration | Hook-based triggers on publish/update/delete | ✅ Done — `e6d822d` |
-| 5 | Full-text variant | Optional `/llms-full.txt` with page body content | — |
+| 5 | Full-text variant | Optional `/llms-full.txt` with page body content | ✅ Done — `(pending commit)` |
 | 6 | Polish + release | README, banner, tested on WP.org spec | — |
 
 ---
@@ -119,14 +119,16 @@ One-paragraph site description from settings.
 **Goal:** Optional extended file with full page body content for deep LLM indexing.
 
 ### Tasks
-- [ ] `class-full-content-formatter.php`
+- [x] `class-full-content-formatter.php`
   - Same header as `llms.txt`
-  - Each page gets a full content block: URL, title, full `post_content` stripped of shortcodes/HTML
-- [ ] Strip shortcodes, Gutenberg block comments, and inline styles before output
-- [ ] Respect content length cap (configurable, default 100k chars per file)
-- [ ] Write to `llms-full.txt` via same atomic write + rewrite fallback as Sprint 3
-- [ ] Settings toggle: "Generate llms-full.txt" (default off)
-- [ ] Tests for formatter output
+  - Each page: `---` separator, `## Title`, `URL:` line, full cleaned body
+- [x] Strip shortcodes, Gutenberg block comments (`<!-- wp:... -->`), inline `<style>/<script>` blocks, and all HTML tags
+- [x] Content length cap — configurable `full_max_length` setting (default 100,000 chars); truncation notice appended when limit hit
+- [x] `raw_content` field added to `WM_LLM_Content_Collector` output
+- [x] `regenerate()` writes `llms-full.txt` when `generate_full` is enabled
+- [x] Settings: max-length number field shown/hidden via JS toggle alongside the generate_full checkbox
+- [x] Rewrite rule + virtual-serve fallback already registered (Sprint 3)
+- [x] 14 tests in `test-full-content-formatter.php`
 
 ---
 

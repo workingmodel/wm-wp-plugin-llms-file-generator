@@ -26,6 +26,7 @@ class WM_LLM_Plugin {
 		require_once WM_LLM_PLUGIN_DIR . 'includes/class-content-collector.php';
 		require_once WM_LLM_PLUGIN_DIR . 'includes/class-taxonomy-collector.php';
 		require_once WM_LLM_PLUGIN_DIR . 'includes/class-llms-formatter.php';
+		require_once WM_LLM_PLUGIN_DIR . 'includes/class-full-content-formatter.php';
 		require_once WM_LLM_PLUGIN_DIR . 'includes/class-file-writer.php';
 
 		WM_LLM_Settings::get_instance();
@@ -44,6 +45,7 @@ class WM_LLM_Plugin {
 		require_once WM_LLM_PLUGIN_DIR . 'includes/class-content-collector.php';
 		require_once WM_LLM_PLUGIN_DIR . 'includes/class-taxonomy-collector.php';
 		require_once WM_LLM_PLUGIN_DIR . 'includes/class-llms-formatter.php';
+		require_once WM_LLM_PLUGIN_DIR . 'includes/class-full-content-formatter.php';
 		require_once WM_LLM_PLUGIN_DIR . 'includes/class-file-writer.php';
 		WM_LLM_File_Writer::get_instance()->register_rewrite_rules();
 		flush_rewrite_rules();
@@ -63,6 +65,7 @@ class WM_LLM_Plugin {
 			'include_taxonomies'  => false,
 			'taxonomies'          => [],
 			'generate_full'       => false,
+			'full_max_length'     => 100000,
 			'auto_regenerate'     => true,
 		];
 	}

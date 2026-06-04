@@ -221,9 +221,13 @@ class WM_LLM_File_Writer {
 
 		$content    = ( new WM_LLM_Content_Collector( $settings ) )->collect();
 		$taxonomies = ( new WM_LLM_Taxonomy_Collector( $settings ) )->collect();
-		$formatter  = new WM_LLM_Formatter( $settings, $content, $taxonomies );
 
-		$this->write( $formatter->render() );
+		$this->write( ( new WM_LLM_Formatter( $settings, $content, $taxonomies ) )->render() );
+
+		if ( ! empty( $settings['generate_full'] ) ) {
+			require_once WM_LLM_PLUGIN_DIR . 'includes/class-full-content-formatter.php';
+			$this->write( ( new WM_LLM_Full_Content_Formatter( $settings, $content ) )->render(), 'llms-full.txt' );
+		}
 	}
 
 	// -------------------------------------------------------------------------

@@ -4,6 +4,11 @@ jQuery( function ( $ ) {
 		$( '#wm-llm-taxonomy-list' ).toggle( this.checked );
 	} );
 
+	// Toggle max-length field visibility when generate_full changes.
+	$( '#wm-llm-generate-full' ).on( 'change', function () {
+		$( '#wm-llm-full-max-length-row' ).toggle( this.checked );
+	} );
+
 	var $btn    = $( '#wm-llm-generate-btn' );
 	var $status = $( '#wm-llm-generate-status' );
 
