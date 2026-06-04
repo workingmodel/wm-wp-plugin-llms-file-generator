@@ -256,10 +256,36 @@ class WM_LLM_File_Writer {
 
 		if ( $renamed ) {
 			update_option( 'wm_llm_last_generated', current_time( 'mysql' ), false );
+			$this->maybe_write_htaccess();
 			$this->verify_public_access( $filename );
 		}
 
 		return $renamed;
+	}
+
+	/**
+	 * Attempts to write an .htaccess snippet in the webroot that ensures .txt files
+	 * are served with charset=UTF-8. Only runs on Apache (presence of .htaccess).
+	 * Silently skips on Nginx or read-only filesystems.
+	 */
+	private function maybe_write_htaccess(): void {
+		$htaccess = ABSPATH . '.htaccess';
+
+		if ( ! file_exists( $htaccess ) || ! is_writable( $htaccess ) ) {
+			return;
+		}
+
+		$marker  = 'WM LLM File Generator';
+		$content = file_get_contents( $htaccess ); // phpcs:ignore WordPress.WP.AlternativeFunctions
+
+		// Already present — nothing to do.
+		if ( str_contains( $content, "# BEGIN {$marker}" ) ) {
+			return;
+		}
+
+		$block = "\n# BEGIN {$marker}\n<IfModule mod_mime.c>\n    AddCharset UTF-8 .txt\n</IfModule>\n# END {$marker}\n";
+
+		file_put_contents( $htaccess, $content . $block ); // phpcs:ignore WordPress.WP.AlternativeFunctions
 	}
 
 	/**

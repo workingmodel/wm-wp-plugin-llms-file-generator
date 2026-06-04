@@ -18,3 +18,16 @@ if ( file_exists( $llms_file ) ) {
 if ( file_exists( $llms_full_file ) ) {
 	unlink( $llms_full_file );
 }
+
+// Remove the .htaccess charset block if we added it.
+$htaccess = ABSPATH . '.htaccess';
+$marker   = 'WM LLM File Generator';
+if ( file_exists( $htaccess ) && is_writable( $htaccess ) ) {
+	$content = file_get_contents( $htaccess ); // phpcs:ignore
+	$content = preg_replace(
+		"/\n?# BEGIN {$marker}.*?# END {$marker}\n?/s",
+		'',
+		$content
+	);
+	file_put_contents( $htaccess, $content ); // phpcs:ignore
+}
