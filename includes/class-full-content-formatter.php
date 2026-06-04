@@ -106,6 +106,10 @@ class WM_LLM_Full_Content_Formatter {
 		// Strip all remaining HTML tags.
 		$content = wp_strip_all_tags( $content );
 
+		// Decode HTML entities and normalize non-breaking spaces.
+		$content = html_entity_decode( $content, ENT_QUOTES | ENT_HTML5, 'UTF-8' );
+		$content = str_replace( "\xc2\xa0", ' ', $content );
+
 		// Normalise line endings and collapse blank lines to single breaks.
 		$content = str_replace( "\r\n", "\n", $content );
 		$content = preg_replace( '/\n{3,}/', "\n\n", $content );

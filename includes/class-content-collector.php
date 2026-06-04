@@ -162,16 +162,22 @@ class WM_LLM_Content_Collector {
 	}
 
 	private function walk_acf_fields( mixed $value ): string {
-		if ( is_string( $value ) ) {
-			$stripped = trim( wp_strip_all_tags( $value ) );
-			// Skip values that look like URLs, attachment IDs, or serialized data.
-			if ( $stripped && ! filter_var( $stripped, FILTER_VALIDATE_URL ) && strlen( $stripped ) > 2 ) {
-				return $stripped . ' ';
+		// Skip attachments entirely — image/file fields return WP_Post objects
+		// whose serialised metadata (filename, mime type, dates) would pollute output.
+		if ( $value instanceof WP_Post ) {
+			if ( 'attachment' === $value->post_type ) {
+				return '';
 			}
-			return '';
+			// Relationship fields pointing to real posts — use the post title only.
+			return trim( get_the_title( $value ) ) . ' ';
 		}
 
 		if ( is_array( $value ) ) {
+			// ACF image/file fields also return arrays with 'url', 'mime_type', etc.
+			// If the array has a 'mime_type' key it's a media object — skip it.
+			if ( isset( $value['mime_type'] ) || isset( $value['url'] ) && isset( $value['width'] ) ) {
+				return '';
+			}
 			$parts = '';
 			foreach ( $value as $item ) {
 				$parts .= $this->walk_acf_fields( $item );
@@ -179,9 +185,32 @@ class WM_LLM_Content_Collector {
 			return $parts;
 		}
 
-		// WP_Post objects (relationship fields) — use their title.
-		if ( $value instanceof WP_Post ) {
-			return trim( get_the_title( $value ) ) . ' ';
+		if ( is_string( $value ) ) {
+			// Decode HTML entities and normalize non-breaking spaces (\xc2\xa0).
+			$text = html_entity_decode( $value, ENT_QUOTES | ENT_HTML5, 'UTF-8' );
+			$text = str_replace( "\xc2\xa0", ' ', $text );
+			$text = trim( wp_strip_all_tags( $text ) );
+
+			// Skip blank strings, bare URLs, and short tokens (IDs, slugs, status words).
+			if ( ! $text || strlen( $text ) <= 2 ) {
+				return '';
+			}
+			if ( filter_var( $text, FILTER_VALIDATE_URL ) ) {
+				return '';
+			}
+			// Skip strings that look like WP attachment metadata remnants:
+			// mime types, date strings, status words.
+			if ( preg_match( '/^(image|video|audio|application)\//', $text ) ) {
+				return '';
+			}
+			if ( preg_match( '/^\d{4}-\d{2}-\d{2}/', $text ) ) {
+				return '';
+			}
+			if ( in_array( $text, [ 'inherit', 'publish', 'draft', 'private', 'trash', 'png', 'jpg', 'jpeg', 'gif', 'webp', 'svg' ], true ) ) {
+				return '';
+			}
+
+			return $text . ' ';
 		}
 
 		return '';
@@ -189,7 +218,8 @@ class WM_LLM_Content_Collector {
 
 	private function get_excerpt( WP_Post $post ): string {
 		if ( ! empty( $post->post_excerpt ) ) {
-			return wp_strip_all_tags( $post->post_excerpt );
+			$excerpt = html_entity_decode( wp_strip_all_tags( $post->post_excerpt ), ENT_QUOTES | ENT_HTML5, 'UTF-8' );
+			return str_replace( "\xc2\xa0", ' ', $excerpt );
 		}
 
 		// Fall back to rendered content so ACF-driven pages aren't left blank.
