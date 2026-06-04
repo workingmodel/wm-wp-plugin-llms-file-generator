@@ -2,7 +2,7 @@
 declare(strict_types=1);
 defined( 'ABSPATH' ) || exit;
 
-class WM_LLM_File_Writer {
+class WM_LLMS_File_Writer {
 
 	private static ?self $instance = null;
 
@@ -18,8 +18,8 @@ class WM_LLM_File_Writer {
 	}
 
 	private function register_hooks(): void {
-		// Rewrite rule fallback — serves llms.txt via PHP when the physical file
-		// cannot be written to the webroot (e.g. managed hosting, read-only FS).
+		// Rewrite rules — route llms.txt and llms-full.txt through WordPress so PHP
+		// can serve them with the correct Content-Type: text/plain; charset=UTF-8 header.
 		add_action( 'init', [ $this, 'register_rewrite_rules' ] );
 		add_filter( 'query_vars', [ $this, 'add_query_vars' ] );
 		add_action( 'template_redirect', [ $this, 'maybe_serve_virtual_file' ] );
@@ -36,10 +36,10 @@ class WM_LLM_File_Writer {
 		add_action( 'permalink_structure_changed', [ $this, 'schedule_regenerate' ] );
 
 		// Cron regeneration.
-		add_action( 'wm_llm_cron_regenerate', [ $this, 'regenerate' ] );
+		add_action( 'wm_llms_cron_regenerate', [ $this, 'regenerate' ] );
 
-		if ( ! wp_next_scheduled( 'wm_llm_cron_regenerate' ) ) {
-			wp_schedule_event( time(), 'daily', 'wm_llm_cron_regenerate' );
+		if ( ! wp_next_scheduled( 'wm_llms_cron_regenerate' ) ) {
+			wp_schedule_event( time(), 'daily', 'wm_llms_cron_regenerate' );
 		}
 
 		// Admin notice when WP-Cron is disabled.
@@ -47,63 +47,57 @@ class WM_LLM_File_Writer {
 	}
 
 	// -------------------------------------------------------------------------
-	// Rewrite rule fallback
+	// Rewrite rules
 	// -------------------------------------------------------------------------
 
 	public function register_rewrite_rules(): void {
-		add_rewrite_rule( '^llms\.txt$', 'index.php?wm_llm_serve=llms', 'top' );
-		add_rewrite_rule( '^llms-full\.txt$', 'index.php?wm_llm_serve=llms-full', 'top' );
+		add_rewrite_rule( '^llms\.txt$', 'index.php?wm_llms_serve=llms', 'top' );
+		add_rewrite_rule( '^llms-full\.txt$', 'index.php?wm_llms_serve=llms-full', 'top' );
 	}
 
 	public function add_query_vars( array $vars ): array {
-		$vars[] = 'wm_llm_serve';
+		$vars[] = 'wm_llms_serve';
 		return $vars;
 	}
 
 	/**
-	 * Intercepts requests for llms.txt / llms-full.txt when no physical file exists.
-	 * Generates content on the fly and streams it with the correct content type.
+	 * Serves llms.txt / llms-full.txt via PHP, always sending charset=UTF-8.
+	 * Reads from a transient cache; regenerates on cache miss.
 	 */
 	public function maybe_serve_virtual_file(): void {
-		$serve = get_query_var( 'wm_llm_serve' );
+		$serve = get_query_var( 'wm_llms_serve' );
 
 		if ( ! in_array( $serve, [ 'llms', 'llms-full' ], true ) ) {
 			return;
 		}
 
-		$filename = 'llms' === $serve ? 'llms.txt' : 'llms-full.txt';
-		$path     = ABSPATH . $filename;
-
-		// If the physical file exists, redirect to it — Apache/Nginx will serve it
-		// directly on the next request once rewrite rules are flushed.
-		if ( file_exists( $path ) ) {
-			header( 'Content-Type: text/plain; charset=UTF-8' );
-			// phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
-			echo file_get_contents( $path );
-			exit;
-		}
-
-		// Physical file missing — generate on the fly.
-		$settings   = WM_LLM_Settings::get_instance()->get();
+		$settings = WM_LLMS_Settings::get_instance()->get();
 
 		if ( empty( $settings['enabled'] ) ) {
 			status_header( 404 );
 			exit;
 		}
 
-		$content    = ( new WM_LLM_Content_Collector( $settings ) )->collect();
-		$taxonomies = ( new WM_LLM_Taxonomy_Collector( $settings ) )->collect();
+		$transient_key = 'llms' === $serve ? 'wm_llms_content' : 'wm_llms_content_full';
+		$content       = get_transient( $transient_key );
 
-		if ( 'llms-full' === $serve && ! empty( $settings['generate_full'] ) ) {
-			require_once WM_LLM_PLUGIN_DIR . 'includes/class-full-content-formatter.php';
-			$formatter = new WM_LLM_Full_Content_Formatter( $settings, $content );
-		} else {
-			$formatter = new WM_LLM_Formatter( $settings, $content, $taxonomies );
+		if ( false === $content ) {
+			$collected  = ( new WM_LLMS_Content_Collector( $settings ) )->collect();
+			$taxonomies = ( new WM_LLMS_Taxonomy_Collector( $settings ) )->collect();
+
+			if ( 'llms-full' === $serve && ! empty( $settings['generate_full'] ) ) {
+				$formatter = new WM_LLMS_Full_Content_Formatter( $settings, $collected );
+			} else {
+				$formatter = new WM_LLMS_Formatter( $settings, $collected, $taxonomies );
+			}
+
+			$content = $formatter->render();
+			set_transient( $transient_key, $content, WEEK_IN_SECONDS );
+			update_option( 'wm_llms_last_generated', current_time( 'mysql' ), false );
 		}
 
 		header( 'Content-Type: text/plain; charset=UTF-8' );
-		header( 'X-WM-LLM-Source: virtual' );
-		echo $formatter->render(); // phpcs:ignore WordPress.Security.EscapeOutput
+		echo $content; // phpcs:ignore WordPress.Security.EscapeOutput
 		exit;
 	}
 
@@ -111,18 +105,16 @@ class WM_LLM_File_Writer {
 	// Auto-regeneration hooks
 	// -------------------------------------------------------------------------
 
-	public function maybe_regenerate_on_save( int $post_id, WP_Post $post ): void {
+	public function maybe_regenerate_on_save( int $post_id, WP_Post $wp_post ): void {
 		if ( wp_is_post_autosave( $post_id ) || wp_is_post_revision( $post_id ) ) {
 			return;
 		}
 
-		// Only regenerate for published posts — status transitions are handled
-		// separately by on_post_status_transition.
-		if ( 'publish' !== $post->post_status ) {
+		if ( 'publish' !== $wp_post->post_status ) {
 			return;
 		}
 
-		if ( ! $this->is_tracked_post_type( $post->post_type ) ) {
+		if ( ! $this->is_tracked_post_type( $wp_post->post_type ) ) {
 			return;
 		}
 
@@ -130,15 +122,13 @@ class WM_LLM_File_Writer {
 	}
 
 	/**
-	 * Catches draft→publish, publish→draft, publish→trash, and similar transitions
-	 * that save_post alone doesn't cleanly cover.
+	 * Catches draft→publish, publish→draft, publish→trash, and similar transitions.
 	 */
-	public function on_post_status_transition( string $new_status, string $old_status, WP_Post $post ): void {
+	public function on_post_status_transition( string $new_status, string $old_status, WP_Post $wp_post ): void {
 		if ( $new_status === $old_status ) {
 			return;
 		}
 
-		// We care when a post enters or leaves the published state.
 		$was_public = ( 'publish' === $old_status );
 		$now_public = ( 'publish' === $new_status );
 
@@ -146,7 +136,7 @@ class WM_LLM_File_Writer {
 			return;
 		}
 
-		if ( ! $this->is_tracked_post_type( $post->post_type ) ) {
+		if ( ! $this->is_tracked_post_type( $wp_post->post_type ) ) {
 			return;
 		}
 
@@ -154,9 +144,9 @@ class WM_LLM_File_Writer {
 	}
 
 	public function maybe_regenerate_on_delete( int $post_id ): void {
-		$post = get_post( $post_id );
+		$wp_post = get_post( $post_id );
 
-		if ( ! $post || ! $this->is_tracked_post_type( $post->post_type ) ) {
+		if ( ! $wp_post || ! $this->is_tracked_post_type( $wp_post->post_type ) ) {
 			return;
 		}
 
@@ -164,7 +154,7 @@ class WM_LLM_File_Writer {
 	}
 
 	private function is_tracked_post_type( string $post_type ): bool {
-		$settings = WM_LLM_Settings::get_instance()->get();
+		$settings = WM_LLMS_Settings::get_instance()->get();
 
 		if ( empty( $settings['auto_regenerate'] ) ) {
 			return false;
@@ -183,17 +173,17 @@ class WM_LLM_File_Writer {
 		}
 
 		$screen = get_current_screen();
-		if ( ! $screen || 'settings_page_wm-llm-settings' !== $screen->id ) {
+		if ( ! $screen || 'settings_page_wm-llms-settings' !== $screen->id ) {
 			return;
 		}
 		?>
 		<div class="notice notice-warning">
 			<p>
-				<strong><?php esc_html_e( 'LLM File Generator:', 'wm-llm' ); ?></strong>
+				<strong><?php esc_html_e( 'LLMs File Generator:', 'wm-llms' ); ?></strong>
 				<?php
 				esc_html_e(
 					'WP-Cron is disabled on this site (DISABLE_WP_CRON is true). The daily auto-regeneration schedule will not run unless you trigger cron externally (e.g. via a server cron job calling wp-cron.php).',
-					'wm-llm'
+					'wm-llms'
 				);
 				?>
 			</p>
@@ -205,115 +195,44 @@ class WM_LLM_File_Writer {
 	 * Debounced regeneration — 5-second transient lock prevents thrash on bulk ops.
 	 */
 	public function schedule_regenerate(): void {
-		if ( get_transient( 'wm_llm_regen_lock' ) ) {
+		if ( get_transient( 'wm_llms_regen_lock' ) ) {
 			return;
 		}
 
-		set_transient( 'wm_llm_regen_lock', 1, 5 );
-		wp_schedule_single_event( time() + 5, 'wm_llm_cron_regenerate' );
+		set_transient( 'wm_llms_regen_lock', 1, 5 );
+		wp_schedule_single_event( time() + 5, 'wm_llms_cron_regenerate' );
 	}
 
 	public function regenerate(): void {
-		$settings = WM_LLM_Settings::get_instance()->get();
+		$settings = WM_LLMS_Settings::get_instance()->get();
 
 		if ( empty( $settings['enabled'] ) ) {
 			return;
 		}
 
-		$content    = ( new WM_LLM_Content_Collector( $settings ) )->collect();
-		$taxonomies = ( new WM_LLM_Taxonomy_Collector( $settings ) )->collect();
+		$content    = ( new WM_LLMS_Content_Collector( $settings ) )->collect();
+		$taxonomies = ( new WM_LLMS_Taxonomy_Collector( $settings ) )->collect();
 
-		$this->write( ( new WM_LLM_Formatter( $settings, $content, $taxonomies ) )->render() );
+		$this->write( ( new WM_LLMS_Formatter( $settings, $content, $taxonomies ) )->render() );
 
 		if ( ! empty( $settings['generate_full'] ) ) {
-			require_once WM_LLM_PLUGIN_DIR . 'includes/class-full-content-formatter.php';
-			$this->write( ( new WM_LLM_Full_Content_Formatter( $settings, $content ) )->render(), 'llms-full.txt' );
+			$this->write( ( new WM_LLMS_Full_Content_Formatter( $settings, $content ) )->render(), 'llms-full.txt' );
 		}
 	}
 
 	// -------------------------------------------------------------------------
-	// File I/O
+	// Cache management
 	// -------------------------------------------------------------------------
 
 	/**
-	 * Atomically writes content to llms.txt (and llms-full.txt if enabled).
-	 * Stores last-generated timestamp in options on success.
-	 * Returns true on success, false if the physical write failed (virtual fallback still works).
+	 * Stores generated content in a transient cache and records the timestamp.
+	 * Always returns true — no filesystem writes, no charset issues.
 	 */
 	public function write( string $content, string $filename = 'llms.txt' ): bool {
-		$path     = ABSPATH . $filename;
-		$tmp_path = $path . '.tmp';
-
-		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_read_file_put_contents
-		$bytes = file_put_contents( $tmp_path, $content );
-
-		if ( false === $bytes ) {
-			// Filesystem write not possible — virtual fallback will serve instead.
-			return false;
-		}
-
-		$renamed = rename( $tmp_path, $path );
-
-		if ( $renamed ) {
-			update_option( 'wm_llm_last_generated', current_time( 'mysql' ), false );
-			$this->maybe_write_htaccess();
-			$this->verify_public_access( $filename );
-		}
-
-		return $renamed;
-	}
-
-	/**
-	 * Attempts to write an .htaccess snippet in the webroot that ensures .txt files
-	 * are served with charset=UTF-8. Only runs on Apache (presence of .htaccess).
-	 * Silently skips on Nginx or read-only filesystems.
-	 */
-	private function maybe_write_htaccess(): void {
-		$htaccess = ABSPATH . '.htaccess';
-
-		if ( ! file_exists( $htaccess ) || ! is_writable( $htaccess ) ) {
-			return;
-		}
-
-		$marker  = 'WM LLM File Generator';
-		$content = file_get_contents( $htaccess ); // phpcs:ignore WordPress.WP.AlternativeFunctions
-
-		// Already present — nothing to do.
-		if ( str_contains( $content, "# BEGIN {$marker}" ) ) {
-			return;
-		}
-
-		$block = "\n# BEGIN {$marker}\n<IfModule mod_mime.c>\n    AddCharset UTF-8 .txt\n</IfModule>\n# END {$marker}\n";
-
-		file_put_contents( $htaccess, $content . $block ); // phpcs:ignore WordPress.WP.AlternativeFunctions
-	}
-
-	/**
-	 * Fires a non-blocking HEAD request to confirm the file is publicly reachable.
-	 * Records an admin notice option if the file returns a non-200 status.
-	 */
-	private function verify_public_access( string $filename ): void {
-		// Each file gets its own option so llms.txt and llms-full.txt warnings don't overwrite each other.
-		$option_key = 'wm_llm_access_warning_' . sanitize_key( str_replace( [ '.', '-' ], '_', $filename ) );
-		$url        = home_url( '/' . $filename );
-		$response   = wp_remote_head( $url, [ 'timeout' => 5, 'sslverify' => false ] );
-
-		if ( is_wp_error( $response ) ) {
-			update_option( $option_key, $response->get_error_message(), false );
-			return;
-		}
-
-		$code = wp_remote_retrieve_response_code( $response );
-
-		if ( 200 !== (int) $code ) {
-			update_option(
-				$option_key,
-				sprintf( '%s returned HTTP %d — check server rewrite rules.', $filename, $code ),
-				false
-			);
-		} else {
-			delete_option( $option_key );
-		}
+		$key = 'llms-full.txt' === $filename ? 'wm_llms_content_full' : 'wm_llms_content';
+		set_transient( $key, $content, WEEK_IN_SECONDS );
+		update_option( 'wm_llms_last_generated', current_time( 'mysql' ), false );
+		return true;
 	}
 
 	// -------------------------------------------------------------------------
@@ -321,10 +240,14 @@ class WM_LLM_File_Writer {
 	// -------------------------------------------------------------------------
 
 	public static function get_last_generated(): string {
-		return (string) get_option( 'wm_llm_last_generated', '' );
+		return (string) get_option( 'wm_llms_last_generated', '' );
 	}
 
-	public static function is_physical_file_present( string $filename = 'llms.txt' ): bool {
-		return file_exists( ABSPATH . $filename );
+	/**
+	 * Clears cached content so the next request regenerates fresh.
+	 */
+	public static function clear_cache(): void {
+		delete_transient( 'wm_llms_content' );
+		delete_transient( 'wm_llms_content_full' );
 	}
 }

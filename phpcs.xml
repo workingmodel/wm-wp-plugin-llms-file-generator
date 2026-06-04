@@ -1,6 +1,6 @@
 <?xml version="1.0"?>
-<ruleset name="WM LLM File Generator">
-	<description>WordPress Coding Standards for WM LLM File Generator</description>
+<ruleset name="WM LLMs File Generator">
+	<description>WordPress Coding Standards for WM LLMs File Generator</description>
 
 	<file>.</file>
 
@@ -20,13 +20,13 @@
 
 	<rule ref="WordPress.WP.I18n">
 		<properties>
-			<property name="text_domain" type="array" value="wm-llm"/>
+			<property name="text_domain" type="array" value="wm-llms"/>
 		</properties>
 	</rule>
 
 	<rule ref="WordPress.NamingConventions.PrefixAllGlobals">
 		<properties>
-			<property name="prefixes" type="array" value="wm_llm,WM_LLM"/>
+			<property name="prefixes" type="array" value="wm_llms,WM_LLMS"/>
 		</properties>
 	</rule>
 

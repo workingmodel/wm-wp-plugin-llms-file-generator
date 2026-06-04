@@ -13,7 +13,7 @@ class Test_File_Writer extends WP_UnitTestCase {
 		parent::set_up();
 
 		// Point ABSPATH at a temp dir so write() doesn't touch the real webroot.
-		$this->tmp_dir = sys_get_temp_dir() . '/wm-llm-test-' . uniqid();
+		$this->tmp_dir = sys_get_temp_dir() . '/wm-llms-test-' . uniqid();
 		mkdir( $this->tmp_dir );
 
 		// Temporarily redefine ABSPATH constant via runkit or just test the

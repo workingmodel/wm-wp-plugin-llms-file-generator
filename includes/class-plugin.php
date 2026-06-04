@@ -2,7 +2,7 @@
 declare(strict_types=1);
 defined( 'ABSPATH' ) || exit;
 
-class WM_LLM_Plugin {
+class WM_LLMS_Plugin {
 
 	private static ?self $instance = null;
 
@@ -19,39 +19,39 @@ class WM_LLM_Plugin {
 	}
 
 	public function load_textdomain(): void {
-		load_plugin_textdomain( 'wm-llm', false, dirname( plugin_basename( WM_LLM_PLUGIN_DIR ) ) . '/languages' );
+		load_plugin_textdomain( 'wm-llms', false, dirname( plugin_basename( WM_LLMS_PLUGIN_DIR ) ) . '/languages' );
 	}
 
 	public function load_includes(): void {
 		self::require_dependencies();
 
-		WM_LLM_Settings::get_instance();
-		WM_LLM_File_Writer::get_instance();
+		WM_LLMS_Settings::get_instance();
+		WM_LLMS_File_Writer::get_instance();
 	}
 
 	public static function activate(): void {
 		// Seed default options on first activation.
-		if ( false === get_option( 'wm_llm_settings' ) ) {
-			update_option( 'wm_llm_settings', self::default_settings() );
+		if ( false === get_option( 'wm_llms_settings' ) ) {
+			update_option( 'wm_llms_settings', self::default_settings() );
 		}
 
 		// Register rewrite rules then flush so llms.txt virtual route works immediately.
 		self::require_dependencies();
-		WM_LLM_File_Writer::get_instance()->register_rewrite_rules();
+		WM_LLMS_File_Writer::get_instance()->register_rewrite_rules();
 		flush_rewrite_rules();
 	}
 
 	private static function require_dependencies(): void {
-		require_once WM_LLM_PLUGIN_DIR . 'includes/class-settings.php';
-		require_once WM_LLM_PLUGIN_DIR . 'includes/class-content-collector.php';
-		require_once WM_LLM_PLUGIN_DIR . 'includes/class-taxonomy-collector.php';
-		require_once WM_LLM_PLUGIN_DIR . 'includes/class-llms-formatter.php';
-		require_once WM_LLM_PLUGIN_DIR . 'includes/class-full-content-formatter.php';
-		require_once WM_LLM_PLUGIN_DIR . 'includes/class-file-writer.php';
+		require_once WM_LLMS_PLUGIN_DIR . 'includes/class-settings.php';
+		require_once WM_LLMS_PLUGIN_DIR . 'includes/class-content-collector.php';
+		require_once WM_LLMS_PLUGIN_DIR . 'includes/class-taxonomy-collector.php';
+		require_once WM_LLMS_PLUGIN_DIR . 'includes/class-llms-formatter.php';
+		require_once WM_LLMS_PLUGIN_DIR . 'includes/class-full-content-formatter.php';
+		require_once WM_LLMS_PLUGIN_DIR . 'includes/class-file-writer.php';
 	}
 
 	public static function deactivate(): void {
-		wp_clear_scheduled_hook( 'wm_llm_cron_regenerate' );
+		wp_clear_scheduled_hook( 'wm_llms_cron_regenerate' );
 		flush_rewrite_rules();
 	}
 

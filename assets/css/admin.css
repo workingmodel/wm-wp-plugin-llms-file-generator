@@ -1,29 +1,29 @@
-.wm-llm-settings h1 {
+.wm-llms-settings h1 {
 	margin-bottom: 8px;
 }
 
-.wm-llm-settings > .description {
+.wm-llms-settings > .description {
 	margin-bottom: 20px;
 	color: #646970;
 }
 
-.wm-llm-status {
+.wm-llms-status {
 	max-width: 700px;
 }
 
-#wm-llm-generate-btn {
+#wm-llms-generate-btn {
 	min-width: 140px;
 }
 
-#wm-llm-generate-status {
+#wm-llms-generate-status {
 	color: #2271b1;
 	vertical-align: middle;
 }
 
-#wm-llm-generate-status.is-error {
+#wm-llms-generate-status.is-error {
 	color: #d63638;
 }
 
-#wm-llm-generate-status.is-success {
+#wm-llms-generate-status.is-success {
 	color: #1a7a1a;
 }

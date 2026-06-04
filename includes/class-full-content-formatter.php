@@ -2,7 +2,7 @@
 declare(strict_types=1);
 defined( 'ABSPATH' ) || exit;
 
-class WM_LLM_Full_Content_Formatter {
+class WM_LLMS_Full_Content_Formatter {
 
 	private const DEFAULT_MAX_LENGTH = 100000; // chars
 

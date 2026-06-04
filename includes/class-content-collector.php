@@ -2,7 +2,7 @@
 declare(strict_types=1);
 defined( 'ABSPATH' ) || exit;
 
-class WM_LLM_Content_Collector {
+class WM_LLMS_Content_Collector {
 
 	private const BATCH_SIZE = 200;
 

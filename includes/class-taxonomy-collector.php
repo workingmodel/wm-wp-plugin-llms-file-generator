@@ -2,7 +2,7 @@
 declare(strict_types=1);
 defined( 'ABSPATH' ) || exit;
 
-class WM_LLM_Taxonomy_Collector {
+class WM_LLMS_Taxonomy_Collector {
 
 	private array $settings;
 

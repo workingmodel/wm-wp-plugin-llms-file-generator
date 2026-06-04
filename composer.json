@@ -1,6 +1,6 @@
 {
-  "name": "workingmodel/wm-llm-file-generator",
-  "description": "WordPress plugin that generates and maintains an llms.txt file.",
+  "name": "workingmodel/wm-llms-file-generator",
+  "description": "WordPress plugin that generates and maintains llms.txt and llms-full.txt files.",
   "type": "wordpress-plugin",
   "license": "GPL-2.0-or-later",
   "require": {

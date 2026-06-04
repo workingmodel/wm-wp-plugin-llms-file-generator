@@ -2,7 +2,7 @@
 declare(strict_types=1);
 defined( 'ABSPATH' ) || exit;
 
-class WM_LLM_Formatter {
+class WM_LLMS_Formatter {
 
 	private array $settings;
 	private array $content;
