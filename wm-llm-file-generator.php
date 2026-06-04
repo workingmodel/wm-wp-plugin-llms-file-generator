@@ -4,7 +4,7 @@ declare(strict_types=1);
  * Plugin Name: WM LLM File Generator
  * Plugin URI:  https://workingmodel.co
  * Description: Generates and maintains an /llms.txt file for LLM discovery.
- * Version:     1.0.0
+ * Version:     1.0.1
  * Author:      Working Model
  * Author URI:  https://workingmodel.co
  * License:     GPL-2.0-or-later
@@ -16,7 +16,7 @@ declare(strict_types=1);
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'WM_LLM_VERSION', '1.0.0' );
+define( 'WM_LLM_VERSION', '1.0.1' );
 define( 'WM_LLM_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 define( 'WM_LLM_PLUGIN_URL', plugin_dir_url( __FILE__ ) );
 

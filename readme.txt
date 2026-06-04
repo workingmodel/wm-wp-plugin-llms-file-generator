@@ -3,7 +3,7 @@ Contributors: workingmodel
 Tags: llms.txt, ai, llm, seo, content discovery
 Requires at least: 6.4
 Tested up to: 6.7
-Stable tag: 1.0.0
+Stable tag: 1.0.1
 Requires PHP: 8.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -76,6 +76,14 @@ Not in v1.0. Multisite support is planned for a future release.
 2. Generated llms.txt viewed in browser
 
 == Changelog ==
+
+= 1.0.1 =
+* Fix: truncation notice in llms-full.txt now correctly reports omitted entry count (not total entry count)
+* Fix: per-file access warning options so llms.txt and llms-full.txt warnings no longer overwrite each other
+* Fix: admin Generate Now button label on reset now uses translated string
+* Add: phpcs.xml ruleset + WordPress Coding Standards to dev dependencies
+* Add: declare(strict_types=1) to all PHP files
+* Refactor: extract require_dependencies() in main plugin class to eliminate duplicate require_once calls
 
 = 1.0.0 =
 * Initial release
