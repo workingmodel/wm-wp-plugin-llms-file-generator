@@ -25,13 +25,24 @@ class WM_LLM_File_Writer {
 
 		// Content change triggers.
 		add_action( 'save_post', [ $this, 'maybe_regenerate_on_save' ], 10, 2 );
+		add_action( 'transition_post_status', [ $this, 'on_post_status_transition' ], 10, 3 );
+		add_action( 'wp_trash_post', [ $this, 'maybe_regenerate_on_delete' ] );
 		add_action( 'before_delete_post', [ $this, 'maybe_regenerate_on_delete' ] );
 		add_action( 'wp_update_nav_menu', [ $this, 'schedule_regenerate' ] );
+
+		// Structural changes that invalidate all permalinks.
+		add_action( 'switch_theme', [ $this, 'schedule_regenerate' ] );
+		add_action( 'permalink_structure_changed', [ $this, 'schedule_regenerate' ] );
+
+		// Cron regeneration.
 		add_action( 'wm_llm_cron_regenerate', [ $this, 'regenerate' ] );
 
 		if ( ! wp_next_scheduled( 'wm_llm_cron_regenerate' ) ) {
 			wp_schedule_event( time(), 'daily', 'wm_llm_cron_regenerate' );
 		}
+
+		// Admin notice when WP-Cron is disabled.
+		add_action( 'admin_notices', [ $this, 'maybe_show_cron_disabled_notice' ] );
 	}
 
 	// -------------------------------------------------------------------------
@@ -104,17 +115,37 @@ class WM_LLM_File_Writer {
 			return;
 		}
 
+		// Only regenerate for published posts — status transitions are handled
+		// separately by on_post_status_transition.
 		if ( 'publish' !== $post->post_status ) {
 			return;
 		}
 
-		$settings = WM_LLM_Settings::get_instance()->get();
-
-		if ( empty( $settings['auto_regenerate'] ) ) {
+		if ( ! $this->is_tracked_post_type( $post->post_type ) ) {
 			return;
 		}
 
-		if ( ! in_array( $post->post_type, $settings['post_types'] ?? [], true ) ) {
+		$this->schedule_regenerate();
+	}
+
+	/**
+	 * Catches draft→publish, publish→draft, publish→trash, and similar transitions
+	 * that save_post alone doesn't cleanly cover.
+	 */
+	public function on_post_status_transition( string $new_status, string $old_status, WP_Post $post ): void {
+		if ( $new_status === $old_status ) {
+			return;
+		}
+
+		// We care when a post enters or leaves the published state.
+		$was_public = ( 'publish' === $old_status );
+		$now_public = ( 'publish' === $new_status );
+
+		if ( ! $was_public && ! $now_public ) {
+			return;
+		}
+
+		if ( ! $this->is_tracked_post_type( $post->post_type ) ) {
 			return;
 		}
 
@@ -122,19 +153,51 @@ class WM_LLM_File_Writer {
 	}
 
 	public function maybe_regenerate_on_delete( int $post_id ): void {
-		$settings = WM_LLM_Settings::get_instance()->get();
-
-		if ( empty( $settings['auto_regenerate'] ) ) {
-			return;
-		}
-
 		$post = get_post( $post_id );
 
-		if ( ! $post || ! in_array( $post->post_type, $settings['post_types'] ?? [], true ) ) {
+		if ( ! $post || ! $this->is_tracked_post_type( $post->post_type ) ) {
 			return;
 		}
 
 		$this->schedule_regenerate();
+	}
+
+	private function is_tracked_post_type( string $post_type ): bool {
+		$settings = WM_LLM_Settings::get_instance()->get();
+
+		if ( empty( $settings['auto_regenerate'] ) ) {
+			return false;
+		}
+
+		return in_array( $post_type, $settings['post_types'] ?? [], true );
+	}
+
+	public function maybe_show_cron_disabled_notice(): void {
+		if ( ! defined( 'DISABLE_WP_CRON' ) || ! DISABLE_WP_CRON ) {
+			return;
+		}
+
+		if ( ! current_user_can( 'manage_options' ) ) {
+			return;
+		}
+
+		$screen = get_current_screen();
+		if ( ! $screen || 'settings_page_wm-llm-settings' !== $screen->id ) {
+			return;
+		}
+		?>
+		<div class="notice notice-warning">
+			<p>
+				<strong><?php esc_html_e( 'LLM File Generator:', 'wm-llm' ); ?></strong>
+				<?php
+				esc_html_e(
+					'WP-Cron is disabled on this site (DISABLE_WP_CRON is true). The daily auto-regeneration schedule will not run unless you trigger cron externally (e.g. via a server cron job calling wp-cron.php).',
+					'wm-llm'
+				);
+				?>
+			</p>
+		</div>
+		<?php
 	}
 
 	/**

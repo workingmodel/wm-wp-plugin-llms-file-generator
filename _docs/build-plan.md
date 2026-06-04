@@ -1,6 +1,6 @@
 # WM WP Plugin — LLM File Generator: Build Plan
 
-_Created: 2026-06-03_
+_Created: 2026-06-03 — Updated: 2026-06-03_
 
 ## What This Plugin Does
 
@@ -10,68 +10,68 @@ Generates and maintains a `/llms.txt` (and optionally `/llms-full.txt`) file for
 
 ## Sprint Overview
 
-| Sprint | Focus | Output |
-|--------|-------|--------|
-| 1 | Plugin scaffold + settings UI | Activatable plugin, admin settings page |
-| 2 | Content discovery | Queries posts, pages, CPTs; builds content map |
-| 3 | File generation | Writes `/llms.txt` to webroot; formats per spec |
-| 4 | Auto-regeneration | Hook-based triggers on publish/update/delete |
-| 5 | Full-text variant | Optional `/llms-full.txt` with page body content |
-| 6 | Polish + release | README, banner, tested on WP.org spec |
+| Sprint | Focus | Output | Status |
+|--------|-------|--------|--------|
+| 1 | Plugin scaffold + settings UI | Activatable plugin, admin settings page | ✅ Done — `d97fbbf` |
+| 2 | Content discovery | Queries posts, pages, CPTs; builds content map | ✅ Done — `e729810` |
+| 3 | File generation | Writes `/llms.txt` to webroot; formats per spec | ✅ Done — `77de7b8` |
+| 4 | Auto-regeneration | Hook-based triggers on publish/update/delete | ✅ Done — `(pending commit)` |
+| 5 | Full-text variant | Optional `/llms-full.txt` with page body content | — |
+| 6 | Polish + release | README, banner, tested on WP.org spec | — |
 
 ---
 
-## Sprint 1 — Plugin Scaffold + Settings UI
+## Sprint 1 — Plugin Scaffold + Settings UI ✅
 
 **Goal:** Installable, activatable WP plugin with a settings page.
 
 ### Tasks
-- [ ] Create plugin root file (`wm-llm-file-generator.php`) with standard WP plugin header
-- [ ] Register plugin activation/deactivation hooks
-- [ ] Create admin menu page under Settings → LLM File
-- [ ] Settings fields:
+- [x] Create plugin root file (`wm-llm-file-generator.php`) with standard WP plugin header
+- [x] Register plugin activation/deactivation hooks
+- [x] Create admin menu page under Settings → LLM File
+- [x] Settings fields:
   - Enable/disable file generation (toggle)
   - Site description (textarea — used in llms.txt header)
   - Include post types (checkboxes — Pages, Posts, CPTs)
-  - Exclude specific pages/posts (comma-separated IDs or slugs)
+  - Exclude specific pages/posts (comma-separated IDs)
   - Include `/llms-full.txt` (toggle)
-- [ ] Store settings in `wp_options` via `register_setting()`
-- [ ] Add "Generate Now" button with nonce-protected AJAX handler
-- [ ] Basic plugin file structure (see Architecture below)
+- [x] Store settings in `wp_options` via `register_setting()`
+- [x] Add "Generate Now" button with nonce-protected AJAX handler
+- [x] Basic plugin file structure
 
 ---
 
-## Sprint 2 — Content Discovery
+## Sprint 2 — Content Discovery ✅
 
 **Goal:** Query and map the site's published content into a structured array.
 
 ### Tasks
-- [ ] `class-content-collector.php` — collects all publishable content
+- [x] `class-content-collector.php` — collects all publishable content
   - Query all enabled post types, status = `publish`
   - For each entry: title, permalink, excerpt/description, last modified date
   - Respect the exclude list from settings
-  - Support pagination for large sites (batch in groups of 200)
-- [ ] `class-taxonomy-collector.php` — optionally include category/tag archive URLs
-- [ ] Unit tests for collector output shape (PHPUnit)
-- [ ] Handle edge cases: password-protected posts, private posts, noindex posts
+  - Batch queries in groups of 200 (large-site safe)
+- [x] `class-taxonomy-collector.php` — optionally include category/tag archive URLs
+- [x] Unit tests for collector output shape (PHPUnit) — 24 tests across 3 classes
+- [x] Handle edge cases: password-protected posts, Yoast SEO noindex, RankMath noindex
 
 ---
 
-## Sprint 3 — File Generation
+## Sprint 3 — File Generation ✅
 
 **Goal:** Write a spec-compliant `/llms.txt` to the WordPress webroot.
 
 ### Tasks
-- [ ] `class-file-writer.php` — handles file I/O
-  - Determine webroot path via `ABSPATH`
-  - Write atomically (write to temp file, rename)
-  - Verify file is publicly accessible after write
-- [ ] `class-llms-formatter.php` — formats content per spec
+- [x] `class-file-writer.php` — atomic write via temp file + rename
+- [x] `class-llms-formatter.php` — spec-compliant markdown output
   - Header block: `# Site Name`, `> tagline`, description paragraph
-  - Sections by post type: `## Pages`, `## Posts`, etc.
+  - Sections by post type and taxonomy
   - Each entry: `- [Title](URL): excerpt`
-- [ ] Serve via virtual file (rewrite rule) as fallback if direct write fails
-- [ ] Add "Last generated" timestamp to settings page
+- [x] Serve via virtual file (rewrite rule fallback) if direct write fails
+- [x] POST-write HTTP HEAD check — stores access warning in options if file not reachable
+- [x] "Last generated" timestamp persisted to `wp_options`, shown on settings page
+- [x] Physical vs virtual source labelled on settings page
+- [x] `flush_rewrite_rules()` on plugin activate/deactivate
 
 **llms.txt format target:**
 ```
@@ -98,12 +98,19 @@ One-paragraph site description from settings.
 **Goal:** Keep the file fresh without manual intervention.
 
 ### Tasks
-- [ ] Hook into `save_post` — regenerate on publish/update
-- [ ] Hook into `before_delete_post` — regenerate after delete
-- [ ] Hook into `wp_update_nav_menu` — regenerate if menus change
-- [ ] Debounce: use a transient (5-second lock) to prevent thrash on bulk operations
-- [ ] WP-Cron fallback: scheduled regeneration every 24h regardless of hooks
-- [ ] Settings toggle: "Auto-regenerate on content change" (default on)
+- [x] Hook into `save_post` — regenerate on publish/update _(landed in Sprint 3)_
+- [x] Hook into `before_delete_post` — regenerate after delete _(landed in Sprint 3)_
+- [x] Hook into `wp_update_nav_menu` — regenerate if menus change _(landed in Sprint 3)_
+- [x] Debounce: 5-second transient lock prevents thrash on bulk operations _(landed in Sprint 3)_
+- [x] WP-Cron fallback: daily scheduled regeneration _(landed in Sprint 3)_
+- [x] Settings toggle: "Auto-regenerate on content change" _(landed in Sprint 3)_
+- [x] Handle post status transitions (draft→publish, publish→draft/trash) via `transition_post_status`
+- [x] Hook into `wp_trash_post` — ensure trashed posts trigger regeneration
+- [x] Hook into `switch_theme` — regenerate on theme change (may affect permalinks)
+- [x] Hook into `permalink_structure_changed` — regenerate when permalink structure changes
+- [x] Extract `is_tracked_post_type()` helper — DRY guard used by all content-change hooks
+- [x] Admin notice on settings page when `DISABLE_WP_CRON` is true
+- [x] Tests for all hook triggers — 13 tests in `test-auto-regeneration.php`
 
 ---
 
@@ -117,8 +124,9 @@ One-paragraph site description from settings.
   - Each page gets a full content block: URL, title, full `post_content` stripped of shortcodes/HTML
 - [ ] Strip shortcodes, Gutenberg block comments, and inline styles before output
 - [ ] Respect content length cap (configurable, default 100k chars per file)
-- [ ] Add route `/llms-full.txt` via rewrite rules (same write/serve pattern as Sprint 3)
+- [ ] Write to `llms-full.txt` via same atomic write + rewrite fallback as Sprint 3
 - [ ] Settings toggle: "Generate llms-full.txt" (default off)
+- [ ] Tests for formatter output
 
 ---
 
@@ -129,7 +137,6 @@ One-paragraph site description from settings.
 ### Tasks
 - [ ] Full README.md (user-facing) and `readme.txt` (WP.org format)
 - [ ] Tested on: WordPress 6.4+, PHP 8.1+, common page builders (Elementor, ACF)
-- [ ] Add `uninstall.php` — cleans up options and generated files on uninstall
 - [ ] Inline help text on settings page
 - [ ] Escaping/sanitization audit on all output and inputs
 - [ ] Internationalization: all strings run through `__()` / `esc_html__()`
@@ -142,27 +149,32 @@ One-paragraph site description from settings.
 
 ```
 wm-llm-file-generator/
-├── wm-llm-file-generator.php   # Plugin header, bootstrap
-├── uninstall.php               # Cleanup on uninstall
+├── wm-llm-file-generator.php      # Plugin header, bootstrap
+├── uninstall.php                  # Cleanup on uninstall
+├── composer.json                  # Dev deps (PHPUnit)
+├── phpunit.xml
 ├── includes/
-│   ├── class-plugin.php        # Main plugin class, hooks registration
-│   ├── class-settings.php      # Admin page + options
+│   ├── class-plugin.php           # Main plugin class, hooks, activation
+│   ├── class-settings.php         # Admin page + options + AJAX handler
 │   ├── class-content-collector.php
 │   ├── class-taxonomy-collector.php
 │   ├── class-llms-formatter.php
-│   ├── class-full-content-formatter.php
+│   ├── class-full-content-formatter.php  # Sprint 5
 │   └── class-file-writer.php
 ├── assets/
-│   ├── css/
-│   │   └── admin.css
-│   └── js/
-│       └── admin.js            # "Generate Now" AJAX handler
-├── languages/                  # i18n .pot file
+│   ├── css/admin.css
+│   └── js/admin.js
+├── languages/
 ├── tests/
+│   ├── bootstrap.php
 │   └── phpunit/
-└── docs/
-    ├── build-plan.md           # This file
-    └── spec-reference.md       # llms.txt spec notes
+│       ├── test-content-collector.php
+│       ├── test-taxonomy-collector.php
+│       ├── test-llms-formatter.php
+│       └── test-file-writer.php
+└── _docs/
+    ├── build-plan.md
+    └── spec-reference.md
 ```
 
 ---
@@ -171,9 +183,11 @@ wm-llm-file-generator/
 
 | Decision | Choice | Rationale |
 |----------|--------|-----------|
-| File write method | Direct `ABSPATH` write + atomic rename | Simplest; fallback to rewrite if filesystem restricted |
+| File write method | Direct `ABSPATH` write + atomic rename | Simplest; rewrite-rule fallback if filesystem restricted |
+| Fallback serving | `template_redirect` + WP rewrite rules | No `.htaccess` edits required; works on Nginx too |
 | Settings storage | `wp_options` | Standard WP pattern; no custom tables needed |
 | Regeneration strategy | Hook-based + WP-Cron fallback | Balances freshness with performance |
+| Noindex handling | Detect Yoast `_yoast_wpseo_meta-robots-noindex` + RankMath `rank_math_robots` | Respects SEO intent without a hard dep on either plugin |
 | PHP minimum | 8.1 | Matches WM-WP-base-theme baseline |
 | Testing | PHPUnit via `wp-env` | Standard WP plugin testing setup |
 | Distribution | Private first, WP.org ready | Can publish to WP.org with minimal extra work |
@@ -182,6 +196,6 @@ wm-llm-file-generator/
 
 ## Open Questions
 
-- Should excluded posts respect the WP `noindex` meta (Yoast/RankMath)? — likely yes, Sprint 2 follow-up
+- ~~Should excluded posts respect the WP `noindex` meta (Yoast/RankMath)?~~ ✅ Resolved — yes, implemented in Sprint 2
 - Is there a need for a REST API endpoint to trigger regeneration externally? — defer to v1.1
 - Multisite support? — out of scope for v1.0
