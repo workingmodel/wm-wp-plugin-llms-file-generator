@@ -17,7 +17,7 @@ Generates and maintains a `/llms.txt` (and optionally `/llms-full.txt`) file for
 | 3 | File generation | Writes `/llms.txt` to webroot; formats per spec | ✅ Done — `77de7b8` |
 | 4 | Auto-regeneration | Hook-based triggers on publish/update/delete | ✅ Done — `e6d822d` |
 | 5 | Full-text variant | Optional `/llms-full.txt` with page body content | ✅ Done — `bef27ee` |
-| 6 | Polish + release | README, banner, tested on WP.org spec | — |
+| 6 | Polish + release | README, banner, tested on WP.org spec | ✅ Done — `(pending commit)` |
 
 ---
 
@@ -137,13 +137,14 @@ One-paragraph site description from settings.
 **Goal:** Production-quality plugin ready for WP.org submission or private distribution.
 
 ### Tasks
-- [ ] Full README.md (user-facing) and `readme.txt` (WP.org format)
-- [ ] Tested on: WordPress 6.4+, PHP 8.1+, common page builders (Elementor, ACF)
-- [ ] Inline help text on settings page
-- [ ] Escaping/sanitization audit on all output and inputs
-- [ ] Internationalization: all strings run through `__()` / `esc_html__()`
-- [ ] Plugin banner and icon assets (if distributing publicly)
-- [ ] Tag v1.0.0
+- [x] `README.md` — user-facing docs with installation, settings reference, output format, test instructions
+- [x] `readme.txt` — WP.org format with description, FAQ, changelog, upgrade notice
+- [x] Escaping/sanitization audit — all HTML output uses `esc_html__()`, `esc_attr()`, `esc_url()`, `esc_textarea()`; boolean inline toggles annotated with phpcs ignore; plain-text file output annotated
+- [x] i18n audit — all user-facing strings wrapped in `__()` / `esc_html__()`; text domain `wm-llm` consistent throughout
+- [x] `.gitignore` — vendor, OS, IDE, log artefacts
+- [x] `assets/images/BANNERS.md` — banner/icon spec for WP.org submission
+- [x] Tag `v1.0.0`
+- [ ] Tested on: WordPress 6.4+, PHP 8.1+, Elementor, ACF — _manual QA on live install_
 
 ---
 

@@ -231,7 +231,7 @@ class WM_LLM_Settings {
 								<input type="checkbox" name="wm_llm_settings[include_taxonomies]" value="1" <?php checked( $settings['include_taxonomies'] ); ?> id="wm-llm-include-taxonomies" />
 								<?php esc_html_e( 'Include category/tag and custom taxonomy archive pages', 'wm-llm' ); ?>
 							</label>
-							<div id="wm-llm-taxonomy-list" style="margin-top:10px;<?php echo $settings['include_taxonomies'] ? '' : 'display:none;'; ?>">
+							<div id="wm-llm-taxonomy-list" style="margin-top:10px;<?php echo $settings['include_taxonomies'] ? '' : 'display:none;'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- boolean toggle, no user data ?>">
 								<?php foreach ( $all_taxonomies as $slug => $label ) : ?>
 								<label style="display:block;margin-bottom:4px;">
 									<input
@@ -294,7 +294,7 @@ class WM_LLM_Settings {
 						</td>
 					</tr>
 
-					<tr id="wm-llm-full-max-length-row" style="<?php echo $settings['generate_full'] ? '' : 'display:none;'; ?>">
+					<tr id="wm-llm-full-max-length-row" style="<?php echo $settings['generate_full'] ? '' : 'display:none;'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- boolean toggle, no user data ?>">
 						<th scope="row">
 							<label for="wm_llm_full_max_length"><?php esc_html_e( 'Max File Length', 'wm-llm' ); ?></label>
 						</th>

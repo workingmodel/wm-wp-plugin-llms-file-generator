@@ -1,0 +1,18 @@
+# Dependencies
+/vendor/
+
+# WordPress test suite (installed by wp-env)
+/tmp/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.idea/
+.vscode/
+*.swp
+
+# Build artefacts
+*.log
+node_modules/
