@@ -17,7 +17,7 @@ Generates and maintains a `/llms.txt` (and optionally `/llms-full.txt`) file for
 | 3 | File generation | Writes `/llms.txt` to webroot; formats per spec | ✅ Done — `77de7b8` |
 | 4 | Auto-regeneration | Hook-based triggers on publish/update/delete | ✅ Done — `e6d822d` |
 | 5 | Full-text variant | Optional `/llms-full.txt` with page body content | ✅ Done — `bef27ee` |
-| 6 | Polish + release | README, banner, tested on WP.org spec | ✅ Done — `(pending commit)` |
+| 6 | Polish + release | README, banner, tested on WP.org spec | ✅ Done — `82ed260` / `v1.0.0` |
 
 ---
 
