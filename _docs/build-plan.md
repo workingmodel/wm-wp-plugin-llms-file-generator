@@ -15,7 +15,7 @@ Generates and maintains a `/llms.txt` (and optionally `/llms-full.txt`) file for
 | 1 | Plugin scaffold + settings UI | Activatable plugin, admin settings page | ✅ Done — `d97fbbf` |
 | 2 | Content discovery | Queries posts, pages, CPTs; builds content map | ✅ Done — `e729810` |
 | 3 | File generation | Writes `/llms.txt` to webroot; formats per spec | ✅ Done — `77de7b8` |
-| 4 | Auto-regeneration | Hook-based triggers on publish/update/delete | ✅ Done — `(pending commit)` |
+| 4 | Auto-regeneration | Hook-based triggers on publish/update/delete | ✅ Done — `e6d822d` |
 | 5 | Full-text variant | Optional `/llms-full.txt` with page body content | — |
 | 6 | Polish + release | README, banner, tested on WP.org spec | — |
 
