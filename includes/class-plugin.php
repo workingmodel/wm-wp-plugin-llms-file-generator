@@ -37,10 +37,21 @@ class WM_LLM_Plugin {
 		if ( false === get_option( 'wm_llm_settings' ) ) {
 			update_option( 'wm_llm_settings', self::default_settings() );
 		}
+
+		// Register rewrite rules then flush so llms.txt virtual route works immediately.
+		// Load dependencies in order before instantiating the writer.
+		require_once WM_LLM_PLUGIN_DIR . 'includes/class-settings.php';
+		require_once WM_LLM_PLUGIN_DIR . 'includes/class-content-collector.php';
+		require_once WM_LLM_PLUGIN_DIR . 'includes/class-taxonomy-collector.php';
+		require_once WM_LLM_PLUGIN_DIR . 'includes/class-llms-formatter.php';
+		require_once WM_LLM_PLUGIN_DIR . 'includes/class-file-writer.php';
+		WM_LLM_File_Writer::get_instance()->register_rewrite_rules();
+		flush_rewrite_rules();
 	}
 
 	public static function deactivate(): void {
 		wp_clear_scheduled_hook( 'wm_llm_cron_regenerate' );
+		flush_rewrite_rules();
 	}
 
 	public static function default_settings(): array {

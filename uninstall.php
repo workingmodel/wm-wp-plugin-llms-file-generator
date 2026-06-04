@@ -2,6 +2,8 @@
 defined( 'WP_UNINSTALL_PLUGIN' ) || exit;
 
 delete_option( 'wm_llm_settings' );
+delete_option( 'wm_llm_last_generated' );
+delete_option( 'wm_llm_access_warning' );
 wp_clear_scheduled_hook( 'wm_llm_cron_regenerate' );
 
 $llms_file      = ABSPATH . 'llms.txt';

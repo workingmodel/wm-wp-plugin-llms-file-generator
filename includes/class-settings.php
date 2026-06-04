@@ -128,12 +128,14 @@ class WM_LLM_Settings {
 			return;
 		}
 
-		$settings      = $this->get();
-		$post_types    = $this->get_available_post_types();
-		$all_taxonomies = WM_LLM_Taxonomy_Collector::get_available_taxonomies();
-		$last_modified = $this->get_last_modified();
-		$file_url      = home_url( '/llms.txt' );
-		$full_file_url = home_url( '/llms-full.txt' );
+		$settings        = $this->get();
+		$post_types      = $this->get_available_post_types();
+		$all_taxonomies  = WM_LLM_Taxonomy_Collector::get_available_taxonomies();
+		$last_generated  = WM_LLM_File_Writer::get_last_generated();
+		$access_warning  = get_option( 'wm_llm_access_warning', '' );
+		$file_present    = WM_LLM_File_Writer::is_physical_file_present();
+		$file_url        = home_url( '/llms.txt' );
+		$full_file_url   = home_url( '/llms-full.txt' );
 		?>
 		<div class="wrap wm-llm-settings">
 			<h1><?php esc_html_e( 'LLM File Generator', 'wm-llm' ); ?></h1>
@@ -142,18 +144,32 @@ class WM_LLM_Settings {
 				<a href="https://llmstxt.org/" target="_blank" rel="noopener"><?php esc_html_e( 'Learn about the llms.txt spec →', 'wm-llm' ); ?></a>
 			</p>
 
-			<?php if ( $last_modified ) : ?>
+			<?php if ( $last_generated ) : ?>
 			<div class="wm-llm-status notice notice-info inline">
 				<p>
 					<?php
+					$display_date = wp_date(
+						get_option( 'date_format' ) . ' ' . get_option( 'time_format' ),
+						strtotime( $last_generated )
+					);
+					$source_label = $file_present
+						? __( 'physical file', 'wm-llm' )
+						: __( 'virtual (filesystem write failed — served via PHP)', 'wm-llm' );
 					printf(
-						/* translators: 1: date, 2: file URL */
-						esc_html__( 'Last generated: %1$s — %2$s', 'wm-llm' ),
-						esc_html( $last_modified ),
+						/* translators: 1: date/time, 2: source label, 3: view link */
+						esc_html__( 'Last generated: %1$s (%2$s) — %3$s', 'wm-llm' ),
+						esc_html( $display_date ),
+						esc_html( $source_label ),
 						'<a href="' . esc_url( $file_url ) . '" target="_blank">' . esc_html__( 'View llms.txt', 'wm-llm' ) . '</a>'
 					);
 					?>
 				</p>
+			</div>
+			<?php endif; ?>
+
+			<?php if ( $access_warning ) : ?>
+			<div class="notice notice-warning inline" style="max-width:700px;">
+				<p><strong><?php esc_html_e( 'Access warning:', 'wm-llm' ); ?></strong> <?php echo esc_html( $access_warning ); ?></p>
 			</div>
 			<?php endif; ?>
 
@@ -304,11 +320,4 @@ class WM_LLM_Settings {
 		return $result;
 	}
 
-	private function get_last_modified(): string {
-		$path = ABSPATH . 'llms.txt';
-		if ( ! file_exists( $path ) ) {
-			return '';
-		}
-		return wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), filemtime( $path ) );
-	}
 }
