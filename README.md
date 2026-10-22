@@ -135,4 +135,4 @@ composer test
 
 ## License
 
-GPL-2.0-or-later — see [LICENSE](https://www.gnu.org/licenses/gpl-2.0.html).
+GPL-2.0-or-later — see [LICENSE](LICENSE).
